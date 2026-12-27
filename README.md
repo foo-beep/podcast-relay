@@ -1,12 +1,12 @@
 # podcast-relay
 
-A lightweight podcast catcher and radio stream recorder for low-end Linux hardware (Fedora).
+A lightweight podcast catcher and on-demand radio stream recorder for low-end Linux hardware (Fedora).
 
 ## Features
 
 - **Podcast management**: RSS feed monitoring, automatic download, and conversion to Opus audio
-- **Radio recording**: Capture radio streams to disk with on-the-fly Opus conversion
-- **HTTP streaming**: Serve converted podcasts and live radio streams over HTTP
+- **On-demand radio recording**: Start recording a station when a listener connects and stop after a reconnect grace period
+- **HTTP streaming**: Serve converted podcasts and live station-specific Ogg Opus streams over HTTP
 - **RSS feed generation**: Generate a podcast RSS feed from converted episodes
 - **Automatic cleanup**: Delete old files to save disk space
 - **Low resource usage**: Designed for low-end hardware with `nice`/`ionice`
@@ -21,33 +21,29 @@ A lightweight podcast catcher and radio stream recorder for low-end Linux hardwa
 ## Installation
 
 ```bash
-# Clone the repository
 git clone https://github.com/foo-beep/podcast-relay.git
 cd podcast-relay
 
-# Create system user
 sudo useradd -r -s /bin/false podcast-relay
-
-# Create directories
 sudo mkdir -p /srv/podcast-relay/{bin,data/{podcasts,radio},logs}
 sudo cp -r bin/* /srv/podcast-relay/bin/
 sudo cp config.yml /srv/podcast-relay/
-
-# Set permissions
 sudo chown -R podcast-relay:podcast-relay /srv/podcast-relay
 
-# Install Python dependencies
 sudo pip3 install -r requirements.txt
 
-# Install systemd services
 sudo cp systemd/* /etc/systemd/system/
 sudo systemctl daemon-reload
 
-# Enable and start services
 sudo systemctl enable --now podcast-relay-podcasts.timer
-sudo systemctl enable --now podcast-relay-radio.service
 sudo systemctl enable --now podcast-relay-web.service
 sudo systemctl enable --now podcast-relay-cleanup.timer
+```
+
+If upgrading from an earlier version, disable the old continuous radio service:
+
+```bash
+sudo systemctl disable --now podcast-relay-radio.service
 ```
 
 ## Configuration
@@ -55,13 +51,11 @@ sudo systemctl enable --now podcast-relay-cleanup.timer
 Edit `/srv/podcast-relay/config.yml`:
 
 ```yaml
-# HTTP server settings
 http:
   host: 0.0.0.0
   port: 8080
-  base_url: http://your-vps.example.com:8080  # Change this!
+  base_url: http://your-vps.example.com:8080
 
-# Podcast settings
 podcast:
   opus_bitrate: 16k
   opus_sample_rate: 16000
@@ -71,12 +65,20 @@ podcast:
     title: "My Podcast Relay"
     max_episodes: 50
 
-# Radio streams to record
 radio:
+  opus_bitrate: 32k
+  opus_sample_rate: 22050
+  opus_channels: 2
+  deletion_max_age_hours: 8
+  startup_buffer_seconds: 10
+  disconnect_grace_seconds: 30
+  buffer_seconds: 10
   streams:
     - name: "My Favorite Radio"
       url: "http://stream.example.com:8000/live"
 ```
+
+`startup_buffer_seconds` controls the initial buffering delay before audio is sent to a client. `disconnect_grace_seconds` keeps recording active after the last client disconnects so a short network interruption can resume the same session. `buffer_seconds` controls how much recent audio is sent when a client reconnects.
 
 ## Usage
 
@@ -101,7 +103,7 @@ python3 /srv/podcast-relay/bin/podcast-cli.py check
 ### Generate RSS feed
 
 ```bash
-python3 /srv/podcast-relay/bin/feed-generator.py
+python3 /srv/podcast-relay/bin/feed_generator.py
 ```
 
 ### Subscribe to the RSS feed
@@ -110,7 +112,13 @@ Point your podcast client to: `http://your-vps.example.com:8080/feed.xml`
 
 ### Radio streams
 
-Add streams to `config.yml` under `radio.streams`, then the radio-streamer service will start recording them automatically.
+Add stations under `radio.streams` in `config.yml`. The web service lists them at `/radio` and provides a station-specific stream URL such as:
+
+```text
+http://your-vps.example.com:8080/radio/my-favorite-radio
+```
+
+Connecting to a station URL starts recording and streaming. When the last client disconnects, recording continues for `disconnect_grace_seconds`; if no client reconnects, the session stops and the recording is finalized. Recordings are stored in `/srv/podcast-relay/data/radio`.
 
 ## Audio Specifications
 
@@ -118,6 +126,8 @@ Add streams to `config.yml` under `radio.streams`, then the radio-streamer servi
 |------|-------|---------|-------------|----------|
 | Podcasts | Opus | 16 kbps | 16 kHz | Mono |
 | Radio | Opus | 32 kbps | 22.05 kHz | Stereo |
+
+Radio streams use an Ogg container with Opus audio and are served as `audio/ogg`.
 
 ## Cleanup Policies
 
@@ -130,8 +140,11 @@ Add streams to `config.yml` under `radio.streams`, then the radio-streamer servi
 |----------|-------------|
 | `/feed.xml` | RSS feed of converted podcasts |
 | `/podcasts/<filename>.opus` | Download a podcast episode |
-| `/radio/live` | Live radio stream (placeholder) |
+| `/radio` | List configured radio stations and stream paths |
+| `/radio/<station-slug>` | On-demand Ogg Opus radio stream and recording |
 | `/health` | Health check |
+
+Station slugs are lowercase names with spaces and punctuation replaced by hyphens. For example, `My Favorite Radio` becomes `my-favorite-radio`.
 
 ## License
 

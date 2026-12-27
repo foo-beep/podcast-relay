@@ -1,5 +1,5 @@
 [Unit]
-Description=podcast-relay HTTP server (RSS feed, files, radio stream)
+Description=podcast-relay HTTP server and on-demand radio streams
 After=network.target
 
 [Service]

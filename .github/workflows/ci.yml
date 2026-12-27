@@ -29,5 +29,8 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q bin
 
-      - name: Verify imports
-        run: python -c "import feedparser, yaml"
+      - name: Verify application imports
+        run: python -c "import feedparser, yaml, runpy; runpy.run_path('bin/web-server.py', run_name='web_server')"
+
+      - name: Check radio station slugs
+        run: python -c "import sys; sys.path.insert(0, 'bin'); from radio import station_slug; assert station_slug('My Favorite Radio') == 'my-favorite-radio'"
