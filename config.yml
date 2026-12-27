@@ -42,7 +42,10 @@ radio:
   opus_channels: 2
   # Deletion: remove recordings older than 8 hours
   deletion_max_age_hours: 8
-  # List of radio streams to record
+  startup_buffer_seconds: 10
+  disconnect_grace_seconds: 30
+  buffer_seconds: 10
+  # List of radio streams available for on-demand recording and streaming
   # Each entry: name, url
   streams: []
   # Example:
