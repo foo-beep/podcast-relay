@@ -12,7 +12,10 @@ log_dir: /srv/podcast-relay/logs
 http:
   host: 0.0.0.0
   port: 8080
-  # Base URL for RSS feed and downloads (replace with your VPS domain)
+  # Base URL for RSS feed and downloads.
+  # Can be a domain or IP, optionally with a path for obfuscation:
+  #   http://your-vps.example.com:8080          # Standard
+  #   http://1.2.3.4:8080/secret-path            # Obfuscated (hidden path)
   base_url: http://your-vps.example.com:8080
 
 # Podcast settings

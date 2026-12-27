@@ -18,6 +18,7 @@ from feed_generator import generate_rss_feed
 class PodcastRelayHandler(BaseHTTPRequestHandler):
     config = None
     db = None
+    base_path = ''  # Path prefix from base_url (e.g., '/secret123')
     
     def log_message(self, format, *args):
         # Custom logging - write to our log file
@@ -26,6 +27,10 @@ class PodcastRelayHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        
+        # Strip base path prefix if configured
+        if self.base_path and path.startswith(self.base_path):
+            path = path[len(self.base_path):] or '/'
         
         # Serve RSS feed
         if path == '/feed.xml' or path == '/rss.xml':
@@ -127,11 +132,22 @@ def main():
     http_config = config.get('http', {})
     host = http_config.get('host', '0.0.0.0')
     port = http_config.get('port', 8080)
+    base_url = http_config.get('base_url', '')
+    
+    # Extract path from base_url for obfuscation support
+    if base_url:
+        parsed_base = urlparse(base_url)
+        PodcastRelayHandler.base_path = parsed_base.path.rstrip('/')
     
     server = HTTPServer((host, port), PodcastRelayHandler)
     print(f"Starting HTTP server on {host}:{port}")
-    print(f"  RSS feed: http://{host}:{port}/feed.xml")
-    print(f"  Podcasts: http://{host}:{port}/podcasts/")
+    if PodcastRelayHandler.base_path:
+        print(f"  Base path: {PodcastRelayHandler.base_path}")
+        print(f"  RSS feed: http://{host}:{port}{PodcastRelayHandler.base_path}/feed.xml")
+        print(f"  Podcasts: http://{host}:{port}{PodcastRelayHandler.base_path}/podcasts/")
+    else:
+        print(f"  RSS feed: http://{host}:{port}/feed.xml")
+        print(f"  Podcasts: http://{host}:{port}/podcasts/")
     
     try:
         server.serve_forever()
