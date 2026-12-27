@@ -36,9 +36,9 @@ podcast:
 
 # Radio settings
 radio:
-  # Audio conversion: Opus 32kbps @ 22kHz
+  # Audio conversion: Opus 32kbps @ 24kHz
   opus_bitrate: 32k
-  opus_sample_rate: 22050
+  opus_sample_rate: 24000
   opus_channels: 2
   # Deletion: remove recordings older than 8 hours
   deletion_max_age_hours: 8

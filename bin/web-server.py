@@ -117,12 +117,14 @@ class PodcastRelayHandler(BaseHTTPRequestHandler):
         try:
             session, subscriber, snapshot = self.radio_manager.subscribe(slug)
         except RadioError as exc:
-            self.send_error(502, str(exc))
+            print(f'Radio subscription failed: {exc}', file=sys.stderr)
+            self.send_error(502, 'Could not start radio stream')
             return
 
         try:
             if (not session.ready or not session.active) and not session.wait_ready():
-                self.send_error(502, session.error or 'Radio stream did not start')
+                print(f'Radio session failed: {session.error}', file=sys.stderr)
+                self.send_error(502, 'Radio stream did not start')
                 return
 
             self.close_connection = True

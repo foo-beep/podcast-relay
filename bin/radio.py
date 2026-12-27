@@ -150,7 +150,7 @@ class RadioSession:
             '-vn',
             '-acodec', 'libopus',
             '-b:a', str(radio.get('opus_bitrate', '32k')),
-            '-ar', str(radio.get('opus_sample_rate', 22050)),
+            '-ar', str(radio.get('opus_sample_rate', 24000)),
             '-ac', str(radio.get('opus_channels', 2)),
             '-f', 'ogg',
             'pipe:1',
