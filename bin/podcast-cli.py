@@ -103,7 +103,9 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
         feed_id = db.add_feed(feed_url, feed_title)
     conn.close()
     
+    max_downloads = config.get('podcast', {}).get('max_downloads_per_feed')
     processed = 0
+    download_attempts = 0
     
     for entry in feed.entries:
         guid = entry.get('id', entry.get('link', ''))
@@ -122,8 +124,13 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
             continue
         conn.close()
         
+        if max_downloads is not None and download_attempts >= max_downloads:
+            print(f"  Download limit reached ({max_downloads} per feed)")
+            break
+
         # Add episode to database
         episode_id = db.add_episode(feed_id, guid, title, download_url)
+        download_attempts += 1
         print(f"  New episode: {title}")
         
         # Generate local filename from title

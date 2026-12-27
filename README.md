@@ -61,6 +61,7 @@ podcast:
   opus_sample_rate: 16000
   opus_channels: 1
   deletion_grace_hours: 24
+  max_downloads_per_feed: 5
   feed:
     title: "My Podcast Relay"
     max_episodes: 50
@@ -77,6 +78,8 @@ radio:
     - name: "My Favorite Radio"
       url: "http://stream.example.com:8000/live"
 ```
+
+`max_downloads_per_feed` limits new episodes downloaded and converted per feed each time `check` runs. `feed.max_episodes` only controls how many converted episodes appear in the generated RSS feed.
 
 Radio uses 24 kHz because libopus does not support 22050 Hz. `startup_buffer_seconds` controls the initial buffering delay before audio is sent to a client. `disconnect_grace_seconds` keeps recording active after the last client disconnects so a short network interruption can resume the same session. `buffer_seconds` controls how much recent audio is sent when a client reconnects.
 
