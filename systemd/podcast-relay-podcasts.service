@@ -1,0 +1,14 @@
+[Unit]
+Description=podcast-relay daily podcast fetch and convert
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nice -n 19 /usr/bin/ionice -c 3 /usr/bin/python3 /srv/podcast-relay/bin/podcast-cli.py check
+Nice=19
+IOSchedulingClass=3
+User=podcast-relay
+WorkingDirectory=/srv/podcast-relay
+
+[Install]
+WantedBy=multi-user.target

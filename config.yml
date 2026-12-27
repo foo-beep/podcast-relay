@@ -1,0 +1,52 @@
+# podcast-relay Configuration
+
+# Base directories
+base_dir: /srv/podcast-relay
+data_dir: /srv/podcast-relay/data
+podcasts_dir: /srv/podcast-relay/data/podcasts
+radio_dir: /srv/podcast-relay/data/radio
+db_path: /srv/podcast-relay/data/db.sqlite
+log_dir: /srv/podcast-relay/logs
+
+# HTTP server
+http:
+  host: 0.0.0.0
+  port: 8080
+  # Base URL for RSS feed and downloads (replace with your VPS domain)
+  base_url: http://your-vps.example.com:8080
+
+# Podcast settings
+podcast:
+  # Audio conversion: mono 16kbps Opus @ 16kHz
+  opus_bitrate: 16k
+  opus_sample_rate: 16000
+  opus_channels: 1
+  # Deletion: remove after HTTP serve + grace period
+  deletion_grace_hours: 24
+  # RSS feed settings
+  feed:
+    title: "My Podcast Relay"
+    description: "Personal podcast collection"
+    language: en
+    # Max episodes to include in feed
+    max_episodes: 50
+
+# Radio settings
+radio:
+  # Audio conversion: Opus 32kbps @ 22kHz
+  opus_bitrate: 32k
+  opus_sample_rate: 22050
+  opus_channels: 2
+  # Deletion: remove recordings older than 8 hours
+  deletion_max_age_hours: 8
+  # List of radio streams to record
+  # Each entry: name, url
+  streams: []
+  # Example:
+  #  - name: "Radio Name"
+  #    url: "http://stream.example.com:8000/live"
+
+# Logging
+logging:
+  level: INFO
+  file: /srv/podcast-relay/logs/podcast-relay.log

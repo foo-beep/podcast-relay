@@ -1,0 +1,14 @@
+[Unit]
+Description=podcast-relay HTTP server (RSS feed, files, radio stream)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /srv/podcast-relay/bin/web-server.py
+Restart=on-failure
+RestartSec=5
+User=podcast-relay
+WorkingDirectory=/srv/podcast-relay
+
+[Install]
+WantedBy=multi-user.target

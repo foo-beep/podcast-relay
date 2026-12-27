@@ -1,0 +1,12 @@
+[Unit]
+Description=podcast-relay cleanup old files
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/podcast-relay/bin/cleanup.py
+User=podcast-relay
+WorkingDirectory=/srv/podcast-relay
+
+[Install]
+WantedBy=multi-user.target
