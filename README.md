@@ -67,7 +67,7 @@ podcast:
 
 radio:
   opus_bitrate: 32k
-  opus_sample_rate: 22050
+  opus_sample_rate: 24000
   opus_channels: 2
   deletion_max_age_hours: 8
   startup_buffer_seconds: 10
@@ -78,7 +78,7 @@ radio:
       url: "http://stream.example.com:8000/live"
 ```
 
-`startup_buffer_seconds` controls the initial buffering delay before audio is sent to a client. `disconnect_grace_seconds` keeps recording active after the last client disconnects so a short network interruption can resume the same session. `buffer_seconds` controls how much recent audio is sent when a client reconnects.
+Radio uses 24 kHz because libopus does not support 22050 Hz. `startup_buffer_seconds` controls the initial buffering delay before audio is sent to a client. `disconnect_grace_seconds` keeps recording active after the last client disconnects so a short network interruption can resume the same session. `buffer_seconds` controls how much recent audio is sent when a client reconnects.
 
 ## Usage
 
@@ -125,7 +125,7 @@ Connecting to a station URL starts recording and streaming. When the last client
 | Type | Codec | Bitrate | Sample Rate | Channels |
 |------|-------|---------|-------------|----------|
 | Podcasts | Opus | 16 kbps | 16 kHz | Mono |
-| Radio | Opus | 32 kbps | 22.05 kHz | Stereo |
+| Radio | Opus | 32 kbps | 24 kHz | Stereo |
 
 Radio streams use an Ogg container with Opus audio and are served as `audio/ogg`.
 
