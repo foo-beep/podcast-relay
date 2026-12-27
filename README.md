@@ -85,25 +85,38 @@ Radio uses 24 kHz because libopus does not support 22050 Hz. `startup_buffer_sec
 ### Add a podcast feed
 
 ```bash
-python3 /srv/podcast-relay/bin/podcast-cli.py add-feed https://example.com/feed.xml
+sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py add-feed https://example.com/feed.xml
+```
+
+### Import multiple feeds
+
+Create a text file with one RSS URL per line. Blank lines and lines starting with `#` are ignored, and duplicate feeds are skipped. Make sure the file is readable by the `podcast-relay` user.
+
+```text
+https://example.com/feed-one.xml
+https://example.com/feed-two.xml
+```
+
+```bash
+sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py import-feeds /path/to/feeds.txt
 ```
 
 ### List feeds
 
 ```bash
-python3 /srv/podcast-relay/bin/podcast-cli.py list-feeds
+sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py list-feeds
 ```
 
 ### Manually check for new episodes
 
 ```bash
-python3 /srv/podcast-relay/bin/podcast-cli.py check
+sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py check
 ```
 
 ### Generate RSS feed
 
 ```bash
-python3 /srv/podcast-relay/bin/feed_generator.py
+sudo -u podcast-relay python3 /srv/podcast-relay/bin/feed_generator.py
 ```
 
 ### Subscribe to the RSS feed

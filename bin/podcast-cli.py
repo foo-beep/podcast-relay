@@ -191,6 +191,35 @@ def cmd_add_feed(args):
     print(f"Added feed: {args.url} (ID: {feed_id})")
 
 
+def cmd_import_feeds(args):
+    config = load_config(args.config)
+    db = Database(config['db_path'])
+    existing = {feed['url'] for feed in db.get_feeds()}
+    added = 0
+    skipped = 0
+
+    try:
+        file = open(args.file, 'r', encoding='utf-8')
+    except OSError as exc:
+        print(f"Error reading feed list: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+
+    with file:
+        for line in file:
+            url = line.strip()
+            if not url or url.startswith('#'):
+                continue
+            if url in existing:
+                skipped += 1
+                continue
+            db.add_feed(url)
+            existing.add(url)
+            added += 1
+            print(f"Added feed: {url}")
+
+    print(f"Imported {added} feed(s); skipped {skipped} duplicate(s)")
+
+
 def cmd_list_feeds(args):
     """List all configured feeds."""
     config = load_config(args.config)
@@ -242,6 +271,9 @@ def main():
     add_parser = subparsers.add_parser('add-feed', help='Add a new RSS feed')
     add_parser.add_argument('url', help='RSS feed URL')
     add_parser.add_argument('--title', help='Feed title')
+
+    import_parser = subparsers.add_parser('import-feeds', help='Import RSS feeds from a text file')
+    import_parser.add_argument('file', help='Text file with one RSS feed URL per line')
     
     # List feeds
     subparsers.add_parser('list-feeds', help='List configured feeds')
@@ -255,6 +287,8 @@ def main():
         cmd_check(args)
     elif args.command == 'add-feed':
         cmd_add_feed(args)
+    elif args.command == 'import-feeds':
+        cmd_import_feeds(args)
     elif args.command == 'list-feeds':
         cmd_list_feeds(args)
     elif args.command == 'list-episodes':
