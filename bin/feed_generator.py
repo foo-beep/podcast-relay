@@ -59,16 +59,20 @@ def generate_rss_feed(db: Database, config: dict) -> str:
         
         title = escape(ep['title'])
         guid = escape(ep['guid'])
+        cover_url = ep.get('cover_url')
         
-        lines.extend([
+        item_lines = [
             '    <item>',
             f'      <title>{title}</title>',
             f'      <guid isPermaLink="false">{guid}</guid>',
             f'      <pubDate>{pub_date_str}</pubDate>',
             f'      <enclosure url="{escape(download_url)}" length="0" type="audio/ogg"/>',
             f'      <itunes:title>{title}</itunes:title>',
-            '    </item>',
-        ])
+        ]
+        if cover_url:
+            item_lines.append(f'      <itunes:image href="{escape(cover_url)}"/>')
+        item_lines.append('    </item>')
+        lines.extend(item_lines)
     
     lines.extend([
         '  </channel>',

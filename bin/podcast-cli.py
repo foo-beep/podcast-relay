@@ -2,6 +2,7 @@
 """Podcast RSS checker, downloader, and converter for podcast-relay."""
 
 import argparse
+import base64
 import os
 import sys
 import re
@@ -9,6 +10,10 @@ import subprocess
 import hashlib
 from datetime import datetime
 from typing import Optional
+from urllib.parse import urljoin
+from mutagen.flac import Picture
+from mutagen.oggopus import OggOpus
+from PIL import Image
 import feedparser
 import yaml
 
@@ -47,6 +52,48 @@ def download_file(url: str, dest_path: str) -> bool:
         return result.returncode == 0
     except subprocess.TimeoutExpired:
         return False
+
+
+def get_cover_url(entry: dict, feed: dict) -> Optional[str]:
+    for source in (entry, feed):
+        image = source.get('itunes_image') or source.get('image')
+        if isinstance(image, str) and image:
+            return image
+        if isinstance(image, dict):
+            url = image.get('href') or image.get('url')
+            if isinstance(url, str) and url:
+                return url
+        thumbnails = source.get('media_thumbnail')
+        if isinstance(thumbnails, list) and thumbnails:
+            thumbnail = thumbnails[0]
+            if isinstance(thumbnail, dict):
+                url = thumbnail.get('url')
+                if isinstance(url, str) and url:
+                    return url
+    return None
+
+
+def embed_cover_art(output_path: str, cover_path: str) -> None:
+    with Image.open(cover_path) as image:
+        mime_type = Image.MIME.get(image.format, 'image/jpeg')
+        width, height = image.size
+        depth = 8 if image.mode in ('1', 'L', 'P') else 24
+
+    with open(cover_path, 'rb') as file:
+        data = file.read()
+
+    picture = Picture()
+    picture.type = 3
+    picture.mime = mime_type
+    picture.width = width
+    picture.height = height
+    picture.depth = depth
+    picture.data = data
+    picture.desc = 'Cover (front)'
+
+    audio = OggOpus(output_path)
+    audio['metadata_block_picture'] = [base64.b64encode(picture.write()).decode('ascii')]
+    audio.save()
 
 
 def convert_to_opus(input_path: str, output_path: str, config: dict) -> bool:
@@ -128,8 +175,12 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
             print(f"  Download limit reached ({max_downloads} per feed)")
             break
 
+        cover_url = get_cover_url(entry, feed.feed)
+        if cover_url:
+            cover_url = urljoin(feed_url, cover_url)
+
         # Add episode to database
-        episode_id = db.add_episode(feed_id, guid, title, download_url)
+        episode_id = db.add_episode(feed_id, guid, title, download_url, cover_url)
         download_attempts += 1
         print(f"  New episode: {title}")
         
@@ -154,19 +205,35 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
         
         db.update_episode_status(episode_id, 'downloaded')
         
-        # Convert
-        print(f"    Converting to Opus...")
-        if not convert_to_opus(raw_path, opus_path, config):
-            print(f"    Conversion failed")
-            db.update_episode_status(episode_id, 'conversion_failed')
-            continue
-        
-        # Clean up raw file
-        os.remove(raw_path)
-        
-        db.update_episode_status(episode_id, 'converted', opus_path)
-        print(f"    Done: {opus_filename}")
-        processed += 1
+        cover_path = None
+        cover_ready = False
+        try:
+            if cover_url:
+                cover_path = raw_path + '.cover'
+                cover_ready = download_file(cover_url, cover_path)
+                if not cover_ready:
+                    print("    Cover download failed; continuing without cover")
+
+            print("    Converting to Opus...")
+            if not convert_to_opus(raw_path, opus_path, config):
+                print("    Conversion failed")
+                db.update_episode_status(episode_id, 'conversion_failed')
+                continue
+
+            if cover_ready:
+                try:
+                    embed_cover_art(opus_path, cover_path)
+                    print("    Cover embedded")
+                except Exception as e:
+                    print(f"    Cover embedding failed: {e}")
+
+            os.remove(raw_path)
+            db.update_episode_status(episode_id, 'converted', opus_path)
+            print(f"    Done: {opus_filename}")
+            processed += 1
+        finally:
+            if cover_path and os.path.exists(cover_path):
+                os.remove(cover_path)
     
     db.update_feed_checked(feed_id)
     return processed
