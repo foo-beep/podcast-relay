@@ -36,6 +36,7 @@ class Database:
                 guid TEXT UNIQUE NOT NULL,
                 title TEXT NOT NULL,
                 download_url TEXT NOT NULL,
+                cover_url TEXT,
                 local_path TEXT,
                 status TEXT DEFAULT 'pending',
                 file_size INTEGER,
@@ -47,6 +48,11 @@ class Database:
                 FOREIGN KEY (feed_id) REFERENCES feeds(id)
             )
         ''')
+
+        cursor.execute("PRAGMA table_info(episodes)")
+        episode_columns = {row[1] for row in cursor.fetchall()}
+        if 'cover_url' not in episode_columns:
+            cursor.execute('ALTER TABLE episodes ADD COLUMN cover_url TEXT')
         
         # Radio recordings table
         cursor.execute('''
@@ -111,13 +117,13 @@ class Database:
         conn.close()
 
     # Episode operations
-    def add_episode(self, feed_id: int, guid: str, title: str, download_url: str) -> int:
+    def add_episode(self, feed_id: int, guid: str, title: str, download_url: str, cover_url: str = None) -> int:
         conn = self.get_connection()
         cursor = conn.cursor()
         cursor.execute(
-            """INSERT OR IGNORE INTO episodes (feed_id, guid, title, download_url)
-               VALUES (?, ?, ?, ?)""",
-            (feed_id, guid, title, download_url)
+            """INSERT OR IGNORE INTO episodes (feed_id, guid, title, download_url, cover_url)
+               VALUES (?, ?, ?, ?, ?)""",
+            (feed_id, guid, title, download_url, cover_url)
         )
         episode_id = cursor.lastrowid
         conn.commit()

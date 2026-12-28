@@ -5,6 +5,7 @@ A lightweight podcast catcher and on-demand radio stream recorder for low-end Li
 ## Features
 
 - **Podcast management**: RSS feed monitoring, automatic download, and conversion to Opus audio
+- **Cover art**: Embed episode artwork in converted Opus files and include it in the generated RSS feed
 - **On-demand radio recording**: Start recording a station when a listener connects and stop after a reconnect grace period
 - **HTTP streaming**: Serve converted podcasts and live station-specific Ogg Opus streams over HTTP
 - **RSS feed generation**: Generate a podcast RSS feed from converted episodes
@@ -111,6 +112,8 @@ sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py list-feeds
 ```
 
 ### Manually check for new episodes
+
+Cover art is downloaded and embedded during new episode conversion. Existing episodes are not reprocessed automatically.
 
 ```bash
 sudo -u podcast-relay python3 /srv/podcast-relay/bin/podcast-cli.py check
