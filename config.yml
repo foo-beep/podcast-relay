@@ -26,7 +26,8 @@ podcast:
   opus_channels: 1
   # Deletion: remove after HTTP serve + grace period
   deletion_grace_hours: 24
-  max_downloads_per_feed: 5
+  recency_days: 5
+  max_downloads_per_check: 50
   # RSS feed settings
   feed:
     title: "My Podcast Relay"

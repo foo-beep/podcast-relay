@@ -3,12 +3,13 @@
 
 import argparse
 import base64
+import calendar
 import os
 import sys
 import re
 import subprocess
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urljoin
 from mutagen.flac import Picture
@@ -127,8 +128,32 @@ def convert_to_opus(input_path: str, output_path: str, config: dict) -> bool:
         return False
 
 
-def process_feed(feed_url: str, db: Database, config: dict) -> int:
+def is_recent_entry(entry: dict, now: datetime, recency_days: int) -> bool:
+    for key in ('published_parsed', 'updated_parsed', 'created_parsed'):
+        parsed = entry.get(key)
+        if not parsed:
+            continue
+        try:
+            published = datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        return published >= now - timedelta(days=recency_days)
+    return True
+
+
+def process_feed(feed_url: str, db: Database, config: dict, download_state: Optional[dict] = None) -> int:
     """Process a single RSS feed: check for new episodes, download and convert."""
+    if download_state is None:
+        download_state = {}
+    download_state.setdefault('download_attempts', 0)
+    now = download_state.setdefault('now', datetime.now(timezone.utc))
+    podcast_config = config.get('podcast', {})
+    max_downloads = podcast_config.get('max_downloads_per_check')
+    recency_days = podcast_config.get('recency_days')
+    if max_downloads is not None and download_state['download_attempts'] >= max_downloads:
+        print(f"  Total download limit reached ({max_downloads} overall)")
+        return 0
+
     print(f"Processing feed: {feed_url}")
     
     try:
@@ -150,11 +175,11 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
         feed_id = db.add_feed(feed_url, feed_title)
     conn.close()
     
-    max_downloads = config.get('podcast', {}).get('max_downloads_per_feed')
     processed = 0
-    download_attempts = 0
     
     for entry in feed.entries:
+        if recency_days is not None and not is_recent_entry(entry, now, recency_days):
+            continue
         guid = entry.get('id', entry.get('link', ''))
         title = entry.get('title', 'Untitled')
         download_url = entry.get('enclosures', [{}])[0].get('href', '') if entry.get('enclosures') else entry.get('link', '')
@@ -171,8 +196,8 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
             continue
         conn.close()
         
-        if max_downloads is not None and download_attempts >= max_downloads:
-            print(f"  Download limit reached ({max_downloads} per feed)")
+        if max_downloads is not None and download_state['download_attempts'] >= max_downloads:
+            print(f"  Total download limit reached ({max_downloads} overall)")
             break
 
         cover_url = get_cover_url(entry, feed.feed)
@@ -181,7 +206,7 @@ def process_feed(feed_url: str, db: Database, config: dict) -> int:
 
         # Add episode to database
         episode_id = db.add_episode(feed_id, guid, title, download_url, cover_url)
-        download_attempts += 1
+        download_state['download_attempts'] += 1
         print(f"  New episode: {title}")
         
         # Generate local filename from title
@@ -250,8 +275,9 @@ def cmd_check(args):
         return
     
     total = 0
+    download_state = {'download_attempts': 0}
     for feed in feeds:
-        total += process_feed(feed['url'], db, config)
+        total += process_feed(feed['url'], db, config, download_state)
     
     print(f"\nProcessed {total} new episodes")
 
